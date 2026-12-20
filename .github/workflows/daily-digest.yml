@@ -2,9 +2,8 @@ name: Daily Tech Digest
 
 on:
   workflow_dispatch:          # lets you start a run manually from the Actions tab
-  # schedule:                 # we will switch this on after the manual test passes
-  #   - cron: "30 8 * * *"    # 08:30 UTC = 2:00 PM IST
-
+  schedule:
+    - cron: "30 8 * * *"      # 08:30 UTC = 2:00 PM IST
 permissions:
   contents: write             # needed to save the database back to the data branch
 
