@@ -1,0 +1,59 @@
+name: Daily Tech Digest
+
+on:
+  workflow_dispatch:          # lets you start a run manually from the Actions tab
+  # schedule:                 # we will switch this on after the manual test passes
+  #   - cron: "30 8 * * *"    # 08:30 UTC = 2:00 PM IST
+
+permissions:
+  contents: write             # needed to save the database back to the data branch
+
+concurrency:
+  group: tech-digest
+  cancel-in-progress: false
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Check out database branch
+        uses: actions/checkout@v4
+        with:
+          ref: data
+          path: data
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install feedparser requests beautifulsoup4 python-dotenv
+
+      - name: Run pipeline
+        env:
+          LLM_PROVIDER: groq
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_MODEL: ${{ vars.GROQ_MODEL }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          DB_PATH: data/articles.db
+        run: python main.py
+
+      - name: Save database back to the data branch
+        if: always()
+        run: |
+          cd data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add articles.db
+          if git diff --cached --quiet; then
+            echo "Database unchanged, nothing to save."
+          else
+            git commit -m "Update articles.db after daily run"
+            git push origin data
+          fi
