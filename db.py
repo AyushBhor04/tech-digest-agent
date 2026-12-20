@@ -1,8 +1,8 @@
-
+import os
 import sqlite3
 from datetime import datetime
 
-DB_NAME = "articles.db"
+DB_NAME = os.getenv("DB_PATH", "articles.db")
 
 
 def init_db():
